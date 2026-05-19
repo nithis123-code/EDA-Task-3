@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snip — Shorten Your Links</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-50 font-sans min-h-screen text-slate-800">
+
+    <nav class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-2 text-blue-600 font-bold text-xl tracking-tight">
+            <span>🔗</span> Snip
+        </div>
+        <div class="flex gap-6 font-medium text-sm text-slate-600">
+            <a href="#" class="text-blue-600">Shorten</a>
+            <a href="#" class="hover:text-blue-600 transition">Stats</a>
+        </div>
+    </nav>
+
+    <main class="max-w-3xl mx-auto px-6 py-12">
+        <div class="text-center mb-12">
+            <h1 class="text-5xl font-extrabold text-slate-900 tracking-tight mb-2">
+                Shorten your links. <br>
+                <span class="text-blue-600">Expand your reach.</span>
+            </h1>
+            <p class="text-slate-500 text-base max-w-md mx-auto">
+                A precise, fast tool for transforming long URLs into clean, trackable links.
+            </p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 mb-10">
+            <form id="shortenForm" class="space-y-4">
+                <div class="flex gap-2">
+                    <input type="url" id="longUrl" required placeholder="https://example.com/very/long/url..." 
+                           class="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition">
+                    <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition shadow-sm shadow-blue-500/10">
+                        Shorten
+                    </button>
+                </div>
+                <input type="text" id="customTitle" placeholder="Optional title (e.g., Spring Campaign)" 
+                       class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-400 transition">
+            </form>
+        </div>
+
+        <div>
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Your Links</h3>
+                <span id="linkCount" class="text-xs font-semibold bg-slate-200/60 text-slate-600 px-2.5 py-1 rounded-full">0 created</span>
+            </div>
+            <div id="linksContainer" class="space-y-3">
+                </div>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('shortenForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const urlInput = document.getElementById('longUrl').value;
+            const titleInput = document.getElementById('customTitle').value;
+
+            const res = await fetch('/api/shorten', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: urlInput, title: titleInput })
+            });
+            if (res.ok) {
+                document.getElementById('shortenForm').reset();
+                loadLinksDashboard();
+            }
+        });
+
+        async function loadLinksDashboard() {
+            const res = await fetch('/api/links');
+            const links = await res.json();
+            const container = document.getElementById('linksContainer');
+            container.innerHTML = '';
+            
+            const keys = Object.keys(links);
+            document.getElementById('linkCount').innerText = `${keys.length} created`;
+
+            keys.forEach(slug => {
+                const item = links[slug];
+                const currentOrigin = window.location.origin;
+                container.innerHTML += `
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex justify-between items-start gap-4">
+                        <div class="space-y-1 min-w-0">
+                            <h4 class="font-bold text-slate-900 truncate">${item.title}</h4>
+                            <a href="/${slug}" target="_blank" class="text-sm font-semibold text-blue-600 hover:underline">${slug}</a>
+                            <p class="text-xs text-slate-400 truncate">${item.long_url}</p>
+                            <div class="flex gap-4 text-xs font-medium text-slate-400 pt-1">
+                                <span>📊 ${item.clicks} clicks</span>
+                                <span>📅 ${item.created_at}</span>
+                            </div>
+                        </div>
+                        <button onclick="navigator.clipboard.writeText('${currentOrigin}/${slug}')" class="px-3 py-1.5 text-xs font-semibold border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg transition shrink-0">
+                            Copy
+                        </button>
+                    </div>
+                `;
+            });
+        }
+        window.onload = loadLinksDashboard;
+    </script>
+</body>
+</html>
